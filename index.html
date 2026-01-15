@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>타마 뽀모도로</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+body{
+  margin:0;
+  background:transparent; /* 노션 배경 그대로 사용 */
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+  font-family:'Press Start 2P', cursive;
+}
+
+/* 전체 게임기 */
+.container{
+  position:relative;
+  width:450px;
+  height:520px;
+}
+
+/* 스크린 (레트로 LCD 느낌) */
+.screen{
+  position:absolute;
+  top:120px;
+  left:122px;
+  width:185px;
+  height:200px;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      #c8f5c1,
+      #c8f5c1 2px,
+      #b9eeb1 3px,
+      #b9eeb1 4px
+    );
+  border:2px solid #5b7f5a;
+  border-radius:4px;
+  z-index:1;
+  padding:6px;
+  box-sizing:border-box;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:6px;
+  color:#1b2b1b;
+}
+
+/* 프레임 */
+.tama-frame{
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  z-index:2;
+  pointer-events:none;
+}
+
+/* 텍스트 */
+.character{ font-size:14px; }
+.timer{ font-size:22px; }
+.status{ font-size:7px; }
+
+/* XP 바 */
+.xp-bar{
+  background:#9fcf9b;
+  border:1px solid #4a6b49;
+  height:6px;
+  margin:4px 0;
+}
+.xp-fill{
+  background:#3a5f3a;
+  height:100%;
+  width:0%;
+}
+
+/* 버튼 (레트로 윈도우 느낌) */
+.buttons{
+  position:absolute;
+  bottom:15px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:3;
+  display:flex;
+  gap:10px;
+}
+button{
+  font-family:'Press Start 2P';
+  font-size:9px;
+  padding:8px 14px;
+  border:2px solid #000;
+  background:#f0f0f0;
+  box-shadow:
+    inset -2px -2px 0 #888,
+    inset 2px 2px 0 #fff;
+  cursor:pointer;
+}
+button:active{
+  box-shadow:
+    inset 2px 2px 0 #888,
+    inset -2px -2px 0 #fff;
+}
+
+/* 설정 창 (레트로 윈도우) */
+.settings{
+  position:absolute;
+  top:40px;
+  left:100%;
+  margin-left:15px;
+  z-index:3;
+  width:160px;
+  font-size:8px;
+  background:#f0f0f0;
+  border:2px solid #000;
+  box-shadow:
+    inset -2px -2px 0 #888,
+    inset 2px 2px 0 #fff;
+}
+
+.settings-title{
+  background:#000080;
+  color:white;
+  padding:4px;
+  font-size:7px;
+}
+
+.settings-body{
+  padding:8px;
+}
+
+.settings input{
+  width:40px;
+  font-size:8px;
+  border:1px solid #000;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- 스크린 -->
+  <div class="screen">
+    <div class="character" id="character">🥚 타마 Lv.1</div>
+    <div class="timer" id="timer">25:00</div>
+
+    <div class="status">
+      XP
+      <div class="xp-bar">
+        <div class="xp-fill" id="xpFill"></div>
+      </div>
+      🪙 <span id="points">0</span>
+    </div>
+  </div>
+
+  <!-- 프레임 -->
+  <img src="https://i.imgur.com/Dy2WXU3.png" class="tama-frame">
+
+  <!-- 버튼 -->
+  <div class="buttons">
+    <button onclick="toggleTimer()">▶ / ⏸</button>
+    <button onclick="resetTimer()">⟳</button>
+    <button onclick="switchMode()">집중 / 휴식</button>
+  </div>
+
+  <!-- 설정 창 -->
+  <div class="settings">
+    <div class="settings-title">⚙ Tama Config</div>
+    <div class="settings-body">
+      ⏰ 집중 <input type="number" id="focusInput" value="25"><br><br>
+      💤 휴식 <input type="number" id="breakInput" value="5"><br><br>
+      🔊 사운드 <input type="checkbox" id="soundToggle" checked>
+    </div>
+  </div>
+</div>
+
+<script>
+let focusTime = 25*60;
+let breakTime = 5*60;
+let time = focusTime;
+let isRunning=false;
+let isFocus=true;
+let interval;
+
+let level=1;
+let xp=0;
+let points=0;
+
+const characters=["🥚","🐣","🐱","🐰","👑"];
+
+const timerEl=document.getElementById("timer");
+const charEl=document.getElementById("character");
+const xpFill=document.getElementById("xpFill");
+const pointsEl=document.getElementById("points");
+
+const focusInput = document.getElementById("focusInput");
+const breakInput = document.getElementById("breakInput");
+
+focusInput.addEventListener("change", applyCustomTime);
+breakInput.addEventListener("change", applyCustomTime);
+
+function applyCustomTime(){
+  focusTime = focusInput.value * 60;
+  breakTime = breakInput.value * 60;
+  time = isFocus ? focusTime : breakTime;
+  updateUI();
+}
+
+function updateUI(){
+  let min=String(Math.floor(time/60)).padStart(2,"0");
+  let sec=String(time%60).padStart(2,"0");
+  timerEl.textContent=`${min}:${sec}`;
+  charEl.textContent=`${characters[level-1]} 타마 Lv.${level}`;
+  xpFill.style.width=xp+"%";
+  pointsEl.textContent=points;
+  saveData();
+}
+
+function toggleTimer(){
+  if(isRunning){
+    clearInterval(interval);
+    isRunning=false;
+  }else{
+    interval=setInterval(tick,1000);
+    isRunning=true;
+  }
+}
+
+function resetTimer(){
+  clearInterval(interval);
+  isRunning=false;
+  time=isFocus?focusTime:breakTime;
+  updateUI();
+}
+
+function switchMode(){
+  isFocus=!isFocus;
+  time=isFocus?focusTime:breakTime;
+  resetTimer();
+}
+
+function tick(){
+  if(time>0){
+    time--;
+  }else{
+    clearInterval(interval);
+    isRunning=false;
+    if(isFocus){
+      xp+=10;
+      points+=5;
+      if(xp>=100){
+        xp=0;
+        level=Math.min(level+1,5);
+        alert("✨ 타마가 레벨업했어요!");
+      }
+    }
+    isFocus=!isFocus;
+    time=isFocus?focusTime:breakTime;
+  }
+  updateUI();
+}
+
+function saveData(){
+  localStorage.setItem("tamaData",JSON.stringify({level,xp,points}));
+}
+function loadData(){
+  const data=JSON.parse(localStorage.getItem("tamaData"));
+  if(data){
+    level=data.level;
+    xp=data.xp;
+    points=data.points;
+  }
+}
+
+loadData();
+updateUI();
+</script>
+
+</body>
+</html>
