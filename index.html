@@ -8,7 +8,7 @@
 <style>
 body{
   margin:0;
-  background:transparent; /* 노션 배경 그대로 사용 */
+  background:transparent;
   display:flex;
   justify-content:center;
   align-items:center;
@@ -16,20 +16,32 @@ body{
   font-family:'Press Start 2P', cursive;
 }
 
-/* 전체 게임기 */
+/* 전체 게임기 컨테이너 (비율 고정) */
 .container{
   position:relative;
-  width:450px;
-  height:520px;
+  width:100%;
+  max-width:450px;
+  aspect-ratio: 450 / 520;
 }
 
-/* 스크린 (레트로 LCD 느낌) */
+/* 프레임 이미지 */
+.tama-frame{
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:95%;
+  z-index:2;
+  pointer-events:none;
+}
+
+/* LCD 스크린 */
 .screen{
   position:absolute;
-  top:120px;
-  left:122px;
-  width:185px;
-  height:200px;
+  top:23%;
+  left:27%;
+  width:41%;
+  height:45%;
   background:
     repeating-linear-gradient(
       to bottom,
@@ -51,17 +63,6 @@ body{
   color:#1b2b1b;
 }
 
-/* 프레임 */
-.tama-frame{
-  position:absolute;
-  top:0;
-  left:0;
-  width:100%;
-  z-index:2;
-  pointer-events:none;
-}
-
-/* 텍스트 */
 .character{ font-size:14px; }
 .timer{ font-size:22px; }
 .status{ font-size:7px; }
@@ -79,16 +80,17 @@ body{
   width:0%;
 }
 
-/* 버튼 (레트로 윈도우 느낌) */
+/* 버튼 */
 .buttons{
   position:absolute;
-  bottom:15px;
+  bottom:3%;
   left:50%;
   transform:translateX(-50%);
   z-index:3;
   display:flex;
   gap:10px;
 }
+
 button{
   font-family:'Press Start 2P';
   font-size:9px;
@@ -106,12 +108,11 @@ button:active{
     inset -2px -2px 0 #fff;
 }
 
-/* 설정 창 (레트로 윈도우) */
+/* 설정 창 */
 .settings{
   position:absolute;
-  top:40px;
-  left:100%;
-  margin-left:15px;
+  top:5%;
+  left:105%;
   z-index:3;
   width:160px;
   font-size:8px;
@@ -145,7 +146,7 @@ button:active{
 
 <div class="container">
 
-  <!-- 스크린 -->
+  <!-- LCD 스크린 -->
   <div class="screen">
     <div class="character" id="character">🥚 타마 Lv.1</div>
     <div class="timer" id="timer">25:00</div>
@@ -178,6 +179,7 @@ button:active{
       🔊 사운드 <input type="checkbox" id="soundToggle" checked>
     </div>
   </div>
+
 </div>
 
 <script>
